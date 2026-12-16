@@ -329,6 +329,54 @@ const click = (w, el) => el.dispatchEvent(new w.MouseEvent('click', { bubbles: t
     assert.equal(w.RB.Store.data.resumes[0].data.personal.name, 'Jane Doe');
   });
 
+  qn(`#/resume/${rid}/assistant`);
+  q('assistant: tab renders with greeting + chips', () => { noCrash(); assert.ok($('.chat-list .msg.bot')); assert.equal($$('.chat-chips .chip-btn').length, 4); });
+  const say = async (text) => { const ta = $('.chat-input'); ta.value = text; click(w, $('.chat .btn-primary')); await tick(w, 60); };
+  q('assistant: "i have won hackathon on genai" lands in Awards, shows confirmation, updates preview', async () => {
+    const R = w.RB.Store.data.resumes[0]; const n = R.data.sections.find((s) => s.type === 'awards').entries.length;
+    await say('i have won hackathon on genai');
+    const aw = R.data.sections.find((s) => s.type === 'awards'); assert.equal(aw.entries.length, n + 1);
+    assert.equal(aw.entries[aw.entries.length - 1].title, 'Winner, GenAI Hackathon');
+    assert.ok($('.applied li').textContent.includes('Winner, GenAI Hackathon')); await tick(w, 80);
+    assert.ok($('.ed-right').textContent.includes('Winner, GenAI Hackathon'));
+  });
+  q('assistant: skills merge into the existing group without duplicates', async () => {
+    const R = w.RB.Store.data.resumes[0]; await say('I know rust, graphql and redis'); await say('also know Rust');
+    const sk = R.data.sections.find((s) => s.type === 'skills'); const others = sk.entries.find((e) => e.label === 'Others');
+    assert.ok(/Rust, GraphQL, Redis/.test(others.text), others.text); assert.equal((others.text.match(/Rust/g) || []).length, 1);
+  });
+  q('assistant: achievement becomes a bullet on the matching job', async () => {
+    const R = w.RB.Store.data.resumes[0]; await say('reduced pipeline runtime by 40% at HashedIn');
+    const ex = R.data.sections.find((s) => s.type === 'experience').entries.find((e) => /HashedIn/.test(e.org)); assert.ok(ex.desc.trim().endsWith('• Reduced pipeline runtime by 40%.'));
+  });
+  q('assistant: each message is one undo step; Undo button reverts it and disappears', async () => {
+    const R = w.RB.Store.data.resumes[0]; await say('got certified in azure fundamentals in 2023');
+    const certs = () => R.data.sections.find((s) => s.type === 'certificates').entries.map((e) => e.name);
+    assert.ok(certs().includes('Azure Fundamentals Certification'));
+    const btn = $$('.chat .chip-btn').filter((b) => b.textContent.includes('Undo this')).pop(); assert.ok(btn); click(w, btn);
+    assert.ok(!certs().includes('Azure Fundamentals Certification')); assert.ok($('.chat-list').textContent.includes('Undone'));
+  });
+  q('assistant: unknown text asks for clarification and changes nothing', async () => {
+    const R = w.RB.Store.data.resumes[0]; const before = JSON.stringify(R.data); await say('hello there'); assert.equal(JSON.stringify(R.data), before);
+    assert.ok($$('.msg.bot').pop().textContent.includes("wasn't sure"));
+  });
+  q('assistant: LLM path applies model actions (ids, new section, personal)', async () => {
+    const R = w.RB.Store.data.resumes[0]; const A = w.RB.AI, oa = A.available, ok = A.ask; const exp = R.data.sections.find((s) => s.type === 'experience');
+    A.available = () => true;
+    A.ask = async () => JSON.stringify({ reply: 'Added!', actions: [
+      { op: 'append_bullet', section: exp.id, entry: exp.entries[0].id, text: 'Won internal GenAI hackathon' },
+      { op: 'add_entry', section: 'custom', new_section_heading: 'Volunteering', fields: { title: 'Mentor', desc: ['• taught kids'] } },
+      { op: 'set_personal', fields: { location: 'Pune, India' } }, { op: 'bogus' }, { op: 'update_entry', section: 'nope', entry: 'x' }] });
+    await say('anything'); A.available = oa; A.ask = ok;
+    assert.ok(exp.entries[0].desc.includes('• Won internal GenAI hackathon')); const v = R.data.sections.find((s) => s.heading === 'Volunteering');
+    assert.ok(v && v.type === 'custom' && v.entries[0].title === 'Mentor' && v.entries[0].desc === '• taught kids'); assert.equal(R.data.personal.location, 'Pune, India');
+    assert.ok($$('.msg.bot').pop().textContent.includes('Added!'));
+  });
+  q('assistant: LLM failure falls back to the built-in assistant', async () => {
+    const A = w.RB.AI, oa = A.available, ok = A.ask; A.available = () => true; A.ask = async () => { throw new Error('boom'); };
+    await say('i won a contest on robotics'); A.available = oa; A.ask = ok;
+    assert.ok($$('.msg.bot').pop().textContent.includes('AI unavailable')); assert.ok(w.RB.Store.data.resumes[0].data.sections.find((s) => s.type === 'awards').entries.some((e) => /Robotics/.test(e.title)));
+  });
   qn(`#/resume/${rid}/ai`);
   q('ai tab: five tools, offline banner', () => { assert.equal($$('.ai-row').length, 5); assert.ok($('.banner').textContent.includes('Offline')); });
   q('ai: spelling check offline finds & applies a fix', async () => {

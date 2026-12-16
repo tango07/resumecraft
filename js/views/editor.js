@@ -4,7 +4,7 @@
   const { h, $, ic, Store, toast, menu, downloadBlob, confirmBox, SCHEMAS } = RB;
 
   const hist = new Map();
-  const TABS = [['overview', 'Overview', 'grid'], ['content', 'Content', 'file'], ['customize', 'Customize', 'wand'], ['ai', 'AI Tools', 'sparkles']];
+  const TABS = [['overview', 'Overview', 'grid'], ['content', 'Content', 'file'], ['customize', 'Customize', 'wand'], ['assistant', 'Assistant', 'mail2'], ['ai', 'AI Tools', 'sparkles']];
 
   RB.printResume = function (r) {
     const [pw, ph] = RB.render.dims(r);

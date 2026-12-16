@@ -236,3 +236,18 @@ h1,h2,h3{margin:0}
 .file-row{display:flex;align-items:center;gap:12px;min-width:0}
 .file-row>span{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .modal .textarea{min-height:120px}
+
+/* assistant chat */
+.chat{flex:1;min-height:0;display:flex;padding-bottom:12px;min-width:0}
+.chat-card{flex:1;display:flex;flex-direction:column;gap:12px;min-height:0;padding:20px}
+.chat-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:4px 2px}
+.msg{display:flex}.msg.user{justify-content:flex-end}
+.bub{max-width:88%;padding:11px 14px;border-radius:16px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.bot .bub{background:#f4f1ec;border-bottom-left-radius:4px}
+.msg.user .bub{background:var(--dark);color:#fff;border-bottom-right-radius:4px}
+.applied{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.applied li{display:flex;gap:8px;align-items:flex-start;background:#e8f7ee;color:#14532d;border-radius:8px;padding:7px 10px;font-size:13px}
+.applied li .ic{margin-top:2px}
+.chat-chips{display:flex;flex-wrap:wrap;gap:8px}
+.chat-compose{display:flex;gap:10px;align-items:flex-end}
+.chat-input{min-height:56px;max-height:140px;resize:none;flex:1}
