@@ -1,0 +1,8 @@
+{
+  "name": "resumecraft",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser-based resume builder (no build step). Open index.html.",
+  "scripts": { "start": "python3 -m http.server 5173", "test": "node tests/run.js" },
+  "devDependencies": { "jsdom": "^26.0.0" }
+}
